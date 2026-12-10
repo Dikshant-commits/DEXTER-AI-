@@ -1,0 +1,71 @@
+import os
+import time
+
+from config import BASE_DIR, REPORT_FILENAME
+
+
+def create_gesture_counts():
+    """Creates a fresh counter dictionary for all 15 supported gestures."""
+    return {
+        "1. Open Palm (Standby)": 0,
+        "2. Cursor Glide": 0,
+        "3. Left Click": 0,
+        "4. Drag & Drop": 0,
+        "5. Right Click": 0,
+        "6. Scroll Up": 0,
+        "7. Scroll Down": 0,
+        "8. Play / Pause (Fist)": 0,
+        "9. Volume Up (+)": 0,
+        "10. Volume Down (-)": 0,
+        "11. Mute / Unmute": 0,
+        "12. Next Slide": 0,
+        "13. Previous Slide": 0,
+        "14A. Show Desktop": 0,
+        "14B. Screenshot": 0,
+        "15. 2-Hand Cross Exit": 0,
+    }
+
+
+def print_session_analysis(start_time, fps_list, latency_ms_list, gesture_log, exit_reason):
+    """Prints session performance metrics and writes the summary report file."""
+    total_seconds = max(time.time() - start_time, 0.1)
+    mins, secs = divmod(int(total_seconds), 60)
+
+    avg_fps = round(sum(fps_list) / max(len(fps_list), 1), 1)
+    min_fps = min(fps_list) if fps_list else 0
+    max_fps = max(fps_list) if fps_list else 0
+
+    avg_lag = round(sum(latency_ms_list) / max(len(latency_ms_list), 1), 2)
+    min_lag = round(min(latency_ms_list), 2) if latency_ms_list else 0.0
+    max_lag = round(max(latency_ms_list), 2) if latency_ms_list else 0.0
+    lag_grade = "EXCELLENT (Zero-Lag Real-Time)" if avg_lag < 45 else "MODERATE"
+
+    total_actions = sum(gesture_log.values())
+
+    report_lines = [
+        "=" * 64,
+        "           DEXTER AI — PROJECT PERFORMANCE & ANALYTICS",
+        "=" * 64,
+        f"Exit Trigger       : {exit_reason}",
+        f"Total Runtime      : {mins}m {secs}s ({round(total_seconds, 1)} seconds)",
+        f"Frames Processed   : {len(fps_list)} frames",
+        "-" * 64,
+        "FPS & LAG (LATENCY) METRICS:",
+        f"  * Average FPS    : {avg_fps} FPS  (Min: {min_fps} | Max: {max_fps})",
+        f"  * Processing Lag : {avg_lag} ms/frame  (Min: {min_lag} ms | Peak: {max_lag} ms)",
+        f"  * System Rating  : {lag_grade}",
+        "-" * 64,
+        f"GESTURE EXECUTION BREAKDOWN (Total Actions: {total_actions}):",
+    ]
+    for g_name, count in gesture_log.items():
+        report_lines.append(f"  * {g_name:<26}: {count}")
+    report_lines.append("=" * 64)
+
+    report_text = "\n".join(report_lines)
+    print("\n" + report_text + "\n")
+
+    report_file = os.path.join(BASE_DIR, REPORT_FILENAME)
+    with open(report_file, "w", encoding="utf-8") as f:
+        f.write(report_text + "\n")
+    print(f"Saved detailed report to: {report_file}")
+
